@@ -25,6 +25,8 @@ func main() {
 
 	router := chi.NewRouter()
 
+	router.Use(middleware.Cors)
+
 	studentRepository := student_repository.NewStub()
 	userService := user.NewUserService(studentRepository)
 	userRouter := user.NewUserRouter(
