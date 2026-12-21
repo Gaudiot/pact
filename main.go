@@ -7,8 +7,8 @@ import (
 	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/pact/core"
-	student_repository "github.com/pact/core/database/repository/student"
 	subscription_plan_repository "github.com/pact/core/database/repository/subscription_plan"
+	user_repository "github.com/pact/core/database/repository/user"
 	"github.com/pact/core/middleware"
 	"github.com/pact/src/payment"
 	"github.com/pact/src/subscription_plan"
@@ -27,7 +27,7 @@ func main() {
 
 	router.Use(middleware.Cors)
 
-	studentRepository := student_repository.NewStub()
+	studentRepository := user_repository.NewStub()
 	userService := user.NewUserService(studentRepository)
 	userRouter := user.NewUserRouter(
 		userService,

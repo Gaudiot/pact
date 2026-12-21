@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	student_repository "github.com/pact/core/database/repository/student"
+	user_repository "github.com/pact/core/database/repository/user"
 	"github.com/pact/src/gateway"
 	payment_gateway "github.com/pact/src/gateway/payment"
 	"github.com/stretchr/testify/mock"
@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	mockStudent = &student_repository.Student{
-		ID:    "userId",
+	mockStudent = &user_repository.UserDTO{
+		Id:    "userId",
 		Name:  "name",
 		Email: "name@email.com",
 	}
@@ -21,24 +21,24 @@ var (
 
 func setupTest(t *testing.T) (
 	*PaymentService,
-	*student_repository.MockRepository,
+	*user_repository.MockRepository,
 	*payment_gateway.MockPaymentGateway,
 	*gateway.MockEmailGateway,
 ) {
 	t.Helper()
 
-	mockStudentRepository := new(student_repository.MockRepository)
+	mockUserRepository := new(user_repository.MockRepository)
 	mockPaymentGateway := new(payment_gateway.MockPaymentGateway)
 	mockEmailGateway := new(gateway.MockEmailGateway)
 
-	sut := NewPaymentService(mockStudentRepository, mockPaymentGateway, mockEmailGateway)
+	sut := NewPaymentService(mockUserRepository, mockPaymentGateway, mockEmailGateway)
 
-	return sut, mockStudentRepository, mockPaymentGateway, mockEmailGateway
+	return sut, mockUserRepository, mockPaymentGateway, mockEmailGateway
 }
 
 func TestCreatePix(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		sut, mockStudentRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
+		sut, mockUserRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
 		expected := &payment_gateway.PixPaymentResponse{
 			Id:                  "pix-123",
 			AmountInCents:       1000,
@@ -47,13 +47,13 @@ func TestCreatePix(t *testing.T) {
 			CreatedAt:           "now",
 			ExpiresAt:           "tomorrow",
 		}
-		mockStudentRepository.On("GetByID", mock.Anything, mock.Anything).Return(mockStudent, nil).Once()
+		mockUserRepository.On("GetByID", mock.Anything, mock.Anything).Return(mockStudent, nil).Once()
 		mockPaymentGateway.On("CreatePixPayment", mock.Anything).Return(expected, nil).Once()
 		mockEmailGateway.On("SendPixPaymentEmail", mock.Anything).Return(nil).Once()
 
 		err := sut.CreatePix("userId", 1000)
 
-		mockStudentRepository.AssertExpectations(t)
+		mockUserRepository.AssertExpectations(t)
 		mockPaymentGateway.AssertExpectations(t)
 		mockEmailGateway.AssertExpectations(t)
 
@@ -72,7 +72,7 @@ func TestCreatePix(t *testing.T) {
 		}{
 			{
 				"User Not Found",
-				student_repository.ErrStudentNotFound,
+				user_repository.ErrStudentNotFound,
 			},
 			{
 				"Repository Internal Error",
@@ -82,14 +82,14 @@ func TestCreatePix(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.testName, func(t *testing.T) {
-				sut, mockStudentRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
-				mockStudentRepository.On("GetByID", mock.Anything, mock.Anything).Return(nil, tt.expectedError).Once()
+				sut, mockUserRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
+				mockUserRepository.On("GetByID", mock.Anything, mock.Anything).Return(nil, tt.expectedError).Once()
 
 				err := sut.CreatePix("userId", 1000)
 
 				require.ErrorIs(t, err, tt.expectedError)
 
-				mockStudentRepository.AssertExpectations(t)
+				mockUserRepository.AssertExpectations(t)
 				mockPaymentGateway.AssertNumberOfCalls(t, "CreatePixPayment", 0)
 				mockEmailGateway.AssertNumberOfCalls(t, "SendPixPaymentEmail", 0)
 			})
@@ -112,26 +112,26 @@ func TestCreatePix(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.testName, func(t *testing.T) {
-				sut, mockStudentRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
+				sut, mockUserRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
 				err := sut.CreatePix("userId", tt.amountInCents)
 
 				require.ErrorIs(t, err, ErrInvalidAmount)
 
-				mockStudentRepository.AssertNumberOfCalls(t, "GetByID", 0)
+				mockUserRepository.AssertNumberOfCalls(t, "GetByID", 0)
 				mockPaymentGateway.AssertNumberOfCalls(t, "CreatePixPayment", 0)
 				mockEmailGateway.AssertNumberOfCalls(t, "SendPixPaymentEmail", 0)
 			})
 		}
 	})
 	t.Run("Payment Gateway Error", func(t *testing.T) {
-		sut, mockStudentRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
+		sut, mockUserRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
 		expectedError := errors.New("payment_gateway_error")
-		mockStudentRepository.On("GetByID", mock.Anything, mock.Anything).Return(mockStudent, nil).Once()
+		mockUserRepository.On("GetByID", mock.Anything, mock.Anything).Return(mockStudent, nil).Once()
 		mockPaymentGateway.On("CreatePixPayment", mock.Anything).Return(nil, expectedError).Once()
 
 		err := sut.CreatePix("userId", 1000)
 
-		mockStudentRepository.AssertExpectations(t)
+		mockUserRepository.AssertExpectations(t)
 		mockPaymentGateway.AssertExpectations(t)
 		mockEmailGateway.AssertNumberOfCalls(t, "SendPixPaymentEmail", 0)
 
@@ -144,7 +144,7 @@ func TestCreatePix(t *testing.T) {
 		}
 	})
 	t.Run("Email Gateway Error", func(t *testing.T) {
-		sut, mockStudentRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
+		sut, mockUserRepository, mockPaymentGateway, mockEmailGateway := setupTest(t)
 		expected := &payment_gateway.PixPaymentResponse{
 			Id:                  "pix-123",
 			AmountInCents:       1000,
@@ -154,13 +154,13 @@ func TestCreatePix(t *testing.T) {
 			ExpiresAt:           "tomorrow",
 		}
 		expectedError := errors.New("email_gateway_error")
-		mockStudentRepository.On("GetByID", mock.Anything, mock.Anything).Return(mockStudent, nil).Once()
+		mockUserRepository.On("GetByID", mock.Anything, mock.Anything).Return(mockStudent, nil).Once()
 		mockPaymentGateway.On("CreatePixPayment", mock.Anything).Return(expected, nil).Once()
 		mockEmailGateway.On("SendPixPaymentEmail", mock.Anything).Return(expectedError).Once()
 
 		err := sut.CreatePix("userId", 1000)
 
-		mockStudentRepository.AssertExpectations(t)
+		mockUserRepository.AssertExpectations(t)
 		mockPaymentGateway.AssertExpectations(t)
 		mockEmailGateway.AssertExpectations(t)
 

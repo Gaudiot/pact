@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	student_repository "github.com/pact/core/database/repository/student"
+	user_repository "github.com/pact/core/database/repository/user"
 	"github.com/pact/core/utils"
 )
 
@@ -20,8 +20,12 @@ func NewUserRouter(userService *UserService) *userRouter {
 
 func (router *userRouter) Router(r chi.Router) {
 	r.Get("/id/{ID}", router.handleGetUser)
-	r.Get("/", router.handleGetUsers)
+	r.Get("/", router.handleListUsers)
 	r.Post("/", router.handleCreateUser)
+}
+
+type handleGetUserResponse struct {
+	User userResponse `json:"user"`
 }
 
 func (router *userRouter) handleGetUser(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +33,7 @@ func (router *userRouter) handleGetUser(w http.ResponseWriter, r *http.Request) 
 
 	user, err := router.userService.GetUser(r.Context(), userID)
 	if err != nil {
-		if errors.Is(err, student_repository.ErrStudentNotFound) {
+		if errors.Is(err, user_repository.ErrStudentNotFound) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
 		}
@@ -38,15 +42,27 @@ func (router *userRouter) handleGetUser(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	response := handleGetUserResponse{
+		User: userResponse{
+			Id:    user.Id,
+			Name:  user.Name,
+			Email: user.Email,
+		},
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(user)
+	json.NewEncoder(w).Encode(response)
 }
 
-func (router *userRouter) handleGetUsers(w http.ResponseWriter, r *http.Request) {
+type handleListUsersResponse struct {
+	Users []userResponse `json:"users"`
+}
+
+func (router *userRouter) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
-	params := &student_repository.GetUsersParams{}
+	params := &user_repository.GetUsersParams{}
 
 	if name := query.Get("name"); name != "" {
 		params.Name = name
@@ -71,13 +87,35 @@ func (router *userRouter) handleGetUsers(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	resp := []userResponse{}
+	for _, user := range users {
+		resp = append(resp, userResponse{
+			Id:    user.Id,
+			Name:  user.Name,
+			Email: user.Email,
+		})
+	}
+
+	response := handleListUsersResponse{
+		Users: resp,
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(users)
+	json.NewEncoder(w).Encode(response)
+}
+
+type handleCreateUserRequest struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type handleCreateUserResponse struct {
+	User userResponse `json:"user"`
 }
 
 func (router *userRouter) handleCreateUser(w http.ResponseWriter, r *http.Request) {
-	var req createUserRequest
+	var req handleCreateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -94,14 +132,23 @@ func (router *userRouter) handleCreateUser(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	response := handleCreateUserResponse{
+		User: userResponse{
+			Id:    user.Id,
+			Name:  user.Name,
+			Email: user.Email,
+		},
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(user)
+	json.NewEncoder(w).Encode(response)
 }
 
-// MARK: - Improve later
+// Improve later
 
-type createUserRequest struct {
+type userResponse struct {
+	Id    string `json:"id"`
 	Name  string `json:"name"`
 	Email string `json:"email"`
 }

@@ -1,4 +1,4 @@
-package student_repository
+package user_repository
 
 import (
 	"context"
@@ -9,80 +9,78 @@ import (
 	"github.com/pact/core/database/repository"
 )
 
-var _ Repository = &pgxStudentRepository{}
+var _ Interface = &pgxImpl{}
 
-type pgxStudentRepository struct {
-	pool *pgxpool.Pool
+type pgxImpl struct {
+	databaseUrl string
+	pool        *pgxpool.Pool
 }
 
-func pgxPoolConnect(databaseURL string) (*pgxpool.Pool, error) {
-	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, databaseURL)
+func NewPgxImpl(databaseURL string) Interface {
+	return &pgxImpl{
+		databaseUrl: databaseURL,
+	}
+}
+
+func (sr *pgxImpl) Connect(ctx context.Context) error {
+	pool, err := pgxpool.New(ctx, sr.databaseUrl)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	err = pool.Ping(ctx)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return pool, nil
+	sr.pool = pool
+
+	return nil
 }
 
-func NewPgxStudentRepository(databaseURL string) (Repository, error) {
-	pool, err := pgxPoolConnect(databaseURL)
-	if err != nil {
-		return nil, err
-	}
-	return &pgxStudentRepository{
-		pool: pool,
-	}, nil
-}
-
-func (sr *pgxStudentRepository) Create(ctx context.Context, params *CreateStudentParams) (*Student, error) {
+func (sr *pgxImpl) Create(ctx context.Context, params *CreateStudentParams) (UserDTO, error) {
 	query := `
 	 INSERT INTO users (name, email)
 	 VALUES ($1, $2)
 	 RETURNING *
 	`
 	row := sr.pool.QueryRow(ctx, query, params.Name, params.Email)
-	var student Student
+	var user UserDTO
 	err := row.Scan(
-		&student.ID,
-		&student.Name,
-		&student.Email,
+		&user.Id,
+		&user.Name,
+		&user.Email,
 	)
 	if err != nil {
-		return nil, err
+		return user, err
 	}
-	return &student, nil
+	return user, nil
 }
 
-func (sr *pgxStudentRepository) GetByID(ctx context.Context, id string) (*Student, error) {
+func (sr *pgxImpl) GetByID(ctx context.Context, id string) (UserDTO, error) {
 	query := `
 		SELECT * 
 		FROM users 
 		WHERE id = $1
 	`
 	row := sr.pool.QueryRow(ctx, query, id)
-	var student Student
+	var user UserDTO
 	err := row.Scan(
-		&student.ID,
-		&student.Name,
-		&student.Email,
+		&user.Id,
+		&user.Name,
+		&user.Email,
 	)
 	if err == pgx.ErrNoRows {
-		return nil, ErrStudentNotFound
+		return user, ErrStudentNotFound
 	}
 	if err != nil {
-		return nil, err
+		return user, err
 	}
 
-	return &student, nil
+	return user, nil
 }
 
-func (sr *pgxStudentRepository) GetUsers(ctx context.Context, params *GetUsersParams, pagination *repository.Pagination) (*repository.PaginationResponse[Student], error) {
+func (sr *pgxImpl) GetUsers(ctx context.Context, params *GetUsersParams, pagination *repository.Pagination) (*repository.PaginationResponse[UserDTO], error) {
 	query := `
 		SELECT *
 		FROM users
@@ -124,12 +122,12 @@ func (sr *pgxStudentRepository) GetUsers(ctx context.Context, params *GetUsersPa
 		return nil, err
 	}
 
-	users := []Student{}
+	users := []UserDTO{}
 	for rows.Next() {
-		var user Student
+		var user UserDTO
 
 		err := rows.Scan(
-			&user.ID,
+			&user.Id,
 			&user.Name,
 			&user.Email,
 		)
@@ -143,14 +141,14 @@ func (sr *pgxStudentRepository) GetUsers(ctx context.Context, params *GetUsersPa
 	totalPages := (total + pagination.Limit - 1) / pagination.Limit
 	hasNextPage := totalPages > (pagination.Page + 1)
 
-	return &repository.PaginationResponse[Student]{
+	return &repository.PaginationResponse[UserDTO]{
 		Data:        users,
 		HasNextPage: hasNextPage,
 		TotalPages:  totalPages,
 	}, nil
 }
 
-func (sr *pgxStudentRepository) Close() {
+func (sr *pgxImpl) Close() {
 	if sr.pool != nil {
 		sr.pool.Close()
 	}

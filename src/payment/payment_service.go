@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	student_repository "github.com/pact/core/database/repository/student"
+	user_repository "github.com/pact/core/database/repository/user"
 	"github.com/pact/src/gateway"
 	payment_gateway "github.com/pact/src/gateway/payment"
 )
@@ -16,14 +16,14 @@ var (
 )
 
 type PaymentService struct {
-	studentRepository student_repository.Repository
-	paymentGateway    payment_gateway.PaymentGateway
-	emailGateway      gateway.EmailGateway
+	userRepository user_repository.Interface
+	paymentGateway payment_gateway.PaymentGateway
+	emailGateway   gateway.EmailGateway
 }
 
-func NewPaymentService(studentRepository student_repository.Repository, paymentGateway payment_gateway.PaymentGateway, emailGateway gateway.EmailGateway) *PaymentService {
+func NewPaymentService(userRepository user_repository.Interface, paymentGateway payment_gateway.PaymentGateway, emailGateway gateway.EmailGateway) *PaymentService {
 	return &PaymentService{
-		studentRepository,
+		userRepository,
 		paymentGateway,
 		emailGateway,
 	}
@@ -35,7 +35,7 @@ func (ps *PaymentService) CreatePix(userId string, amountInCents int) error {
 	}
 	ctx := context.Background()
 
-	student, err := ps.studentRepository.GetByID(ctx, userId)
+	student, err := ps.userRepository.GetByID(ctx, userId)
 	if err != nil {
 		return err
 	}

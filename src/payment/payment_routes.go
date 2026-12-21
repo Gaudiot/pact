@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	student_repository "github.com/pact/core/database/repository/student"
+	user_repository "github.com/pact/core/database/repository/user"
 	"github.com/pact/src/gateway"
 	payment_gateway "github.com/pact/src/gateway/payment"
 )
@@ -24,8 +24,8 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	studentRepository, err := student_repository.NewPgxStudentRepository("")
-	if err != nil {
+	userRepository := user_repository.NewPgxImpl("")
+	if err := userRepository.Connect(r.Context()); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -35,7 +35,7 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	emailGateway := gateway.NewResendEmailGateway()
-	paymentService := NewPaymentService(studentRepository, paymentGateway, emailGateway)
+	paymentService := NewPaymentService(userRepository, paymentGateway, emailGateway)
 
 	err = paymentService.CreatePix(req.StudentId, req.AmountInCents)
 	if err != nil {
