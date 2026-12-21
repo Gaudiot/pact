@@ -29,16 +29,11 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	paymentGateway, err := payment_gateway.NewAbacatepayPaymentGatewayImpl()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	paymentGateway := payment_gateway.NewStub()
 	emailGateway := gateway.NewResendEmailGateway()
 	paymentService := NewPaymentService(userRepository, paymentGateway, emailGateway)
 
-	err = paymentService.CreatePix(req.StudentId, req.AmountInCents)
-	if err != nil {
+	if err := paymentService.CreatePix(req.StudentId, req.AmountInCents); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

@@ -8,9 +8,8 @@ import (
 )
 
 type apiKeys struct {
-	abacatePayAPIKey string
-	resendAPIKey     string
-	clerkSecretKey   string
+	resendAPIKey   string
+	clerkSecretKey string
 }
 
 type EnvConfig struct {
@@ -43,11 +42,6 @@ func LoadEnvConfig() error {
 // MARK: - Load env
 
 func loadAPIKeysConfig() (apiKeys, error) {
-	abacatePayAPIKey := os.Getenv("ABACATEPAY_API_KEY")
-	if abacatePayAPIKey == "" {
-		return apiKeys{}, errors.New("ABACATEPAY_API_KEY is required.")
-	}
-
 	resendAPIKey := os.Getenv("RESEND_API_KEY")
 	if resendAPIKey == "" {
 		return apiKeys{}, errors.New("RESEND_API_KEY is required.")
@@ -59,18 +53,12 @@ func loadAPIKeysConfig() (apiKeys, error) {
 	}
 
 	return apiKeys{
-		abacatePayAPIKey: abacatePayAPIKey,
-		resendAPIKey:     resendAPIKey,
-		clerkSecretKey:   clerkSecretKey,
+		resendAPIKey:   resendAPIKey,
+		clerkSecretKey: clerkSecretKey,
 	}, nil
 }
 
 // MARK: - Read envs
-
-func (ec EnvConfig) AbacatePayAPIKey() string {
-	return ec.apiKeys.abacatePayAPIKey
-}
-
 func (ec EnvConfig) ResendAPIKey() string {
 	return ec.apiKeys.resendAPIKey
 }

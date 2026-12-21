@@ -6,10 +6,12 @@ import (
 
 	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/go-chi/chi/v5"
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/pact/core"
 	subscription_plan_repository "github.com/pact/core/database/repository/subscription_plan"
 	user_repository "github.com/pact/core/database/repository/user"
 	"github.com/pact/core/middleware"
+	"github.com/pact/src/mcp"
 	"github.com/pact/src/payment"
 	"github.com/pact/src/subscription_plan"
 	"github.com/pact/src/user"
@@ -41,6 +43,15 @@ func main() {
 	})
 	router.Route("/subscription-plan", subscriptionPlanRouter.Router)
 	router.Route("/user", userRouter.Router)
+
+	mcpServer := mcp.NewServer()
+	mcpHandler := sdk.NewStreamableHTTPHandler(
+		func(r *http.Request) *sdk.Server {
+			return mcpServer
+		},
+		nil,
+	)
+	router.Handle("/mcp", mcpHandler)
 
 	log.Printf("Server is running on port :8000\n")
 	err = http.ListenAndServe(":8000", router)

@@ -17,11 +17,11 @@ var (
 
 type PaymentService struct {
 	userRepository user_repository.Interface
-	paymentGateway payment_gateway.PaymentGateway
+	paymentGateway payment_gateway.Interface
 	emailGateway   gateway.EmailGateway
 }
 
-func NewPaymentService(userRepository user_repository.Interface, paymentGateway payment_gateway.PaymentGateway, emailGateway gateway.EmailGateway) *PaymentService {
+func NewPaymentService(userRepository user_repository.Interface, paymentGateway payment_gateway.Interface, emailGateway gateway.EmailGateway) *PaymentService {
 	return &PaymentService{
 		userRepository,
 		paymentGateway,

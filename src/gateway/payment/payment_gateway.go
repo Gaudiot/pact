@@ -35,7 +35,7 @@ type CheckPixPaymentStatusResponse struct {
 
 // MARK: - Interface
 
-type PaymentGateway interface {
+type Interface interface {
 	CreatePixPayment(request *PixPaymentRequest) (*PixPaymentResponse, error)
 	CheckPixPaymentStatus(request *CheckPixPaymentStatusRequest) (*CheckPixPaymentStatusResponse, error)
 }
