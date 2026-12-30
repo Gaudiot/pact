@@ -80,7 +80,9 @@ func main() {
 	allowlistedMCP := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tokenInfo := mcpauth.TokenInfoFromContext(r.Context())
 
-		log.Println("UserID: ", tokenInfo.UserID)
+		result := slices.Contains(core.GetEnvConfig().MCPAllowlist(), tokenInfo.UserID)
+
+		log.Println("UserID: ", tokenInfo.UserID, ". Is inside: ", result)
 
 		if tokenInfo == nil ||
 			!slices.Contains(core.GetEnvConfig().MCPAllowlist(), tokenInfo.UserID) {
