@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"log"
 	"os"
 	"strings"
 
@@ -117,6 +118,8 @@ func (ec EnvConfig) MCPAllowlist() []string {
 			ids = append(ids, id)
 		}
 	}
+
+	log.Println("Valid IDs: ", ids)
 
 	return ids
 }

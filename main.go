@@ -80,6 +80,8 @@ func main() {
 	allowlistedMCP := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tokenInfo := mcpauth.TokenInfoFromContext(r.Context())
 
+		log.Println("UserID: ", tokenInfo.UserID)
+
 		if tokenInfo == nil ||
 			!slices.Contains(core.GetEnvConfig().MCPAllowlist(), tokenInfo.UserID) {
 			http.Error(w, "access denied", http.StatusForbidden)
