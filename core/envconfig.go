@@ -60,9 +60,9 @@ func loadAPIKeysConfig() (apiKeys, error) {
 		return apiKeys{}, errors.New("RESEND_API_KEY is required.")
 	}
 
-	clerkSecretKey, ok := os.LookupEnv("RESEND_API_KEY")
+	clerkSecretKey, ok := os.LookupEnv("CLERK_SECRET_KEY")
 	if !ok {
-		return apiKeys{}, errors.New("RESEND_API_KEY is required.")
+		return apiKeys{}, errors.New("CLERK_SECRET_KEY is required.")
 	}
 
 	return apiKeys{

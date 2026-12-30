@@ -3,6 +3,9 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
+	"slices"
+	"time"
 
 	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/go-chi/chi/v5"
@@ -66,12 +69,40 @@ func main() {
 		},
 		nil,
 	)
-	router.Handle("/mcp", mcpHandler)
+	cfg := core.GetEnvConfig()
+
+	verifier := mcp.NewClerkTokenVerifier(
+		cfg.ClerkSecretKey(),
+		cfg.MCPResourceURL(),
+		&http.Client{Timeout: 5 * time.Second},
+	)
+
+	allowlistedMCP := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tokenInfo := mcpauth.TokenInfoFromContext(r.Context())
+
+		if tokenInfo == nil ||
+			!slices.Contains(core.GetEnvConfig().MCPAllowlist(), tokenInfo.UserID) {
+			http.Error(w, "access denied", http.StatusForbidden)
+			return
+		}
+
+		mcpHandler.ServeHTTP(w, r)
+	})
+
+	protectedMCP := mcpauth.RequireBearerToken(
+		verifier,
+		&mcpauth.RequireBearerTokenOptions{
+			ResourceMetadataURL: "https://pact.gaudiot.com/.well-known/oauth-protected-resource/mcp",
+		},
+	)(allowlistedMCP)
+
+	router.Handle("/mcp", protectedMCP)
 
 	///////// MCP END
 
-	log.Printf("Server is running on port :8000\n")
-	err = http.ListenAndServe(":8000", router)
+	port := os.Getenv("PORT")
+	log.Printf("Server is running on port :%s\n", port)
+	err = http.ListenAndServe(":"+port, router)
 	if err != nil {
 		log.Fatal(err.Error())
 	}
