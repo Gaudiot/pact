@@ -3,6 +3,7 @@ package core
 import (
 	"errors"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -12,8 +13,14 @@ type apiKeys struct {
 	clerkSecretKey string
 }
 
+type values struct {
+	mcpResourceUrl string
+	clerkIssuer    string
+}
+
 type EnvConfig struct {
 	apiKeys apiKeys
+	values  values
 }
 
 var envConfigData EnvConfig
@@ -32,29 +39,54 @@ func LoadEnvConfig() error {
 		return err
 	}
 
+	values, err := loadEnvValuesConfig()
+	if err != nil {
+		return err
+	}
+
 	envConfigData = EnvConfig{
 		apiKeys: keys,
+		values:  values,
 	}
 
 	return nil
 }
 
-// MARK: - Load env
+// MARK: - Load api keys
 
 func loadAPIKeysConfig() (apiKeys, error) {
-	resendAPIKey := os.Getenv("RESEND_API_KEY")
-	if resendAPIKey == "" {
+	resendAPIKey, ok := os.LookupEnv("RESEND_API_KEY")
+	if !ok {
 		return apiKeys{}, errors.New("RESEND_API_KEY is required.")
 	}
 
-	clerkSecretKey := os.Getenv("RESEND_API_KEY")
-	if clerkSecretKey == "" {
+	clerkSecretKey, ok := os.LookupEnv("RESEND_API_KEY")
+	if !ok {
 		return apiKeys{}, errors.New("RESEND_API_KEY is required.")
 	}
 
 	return apiKeys{
 		resendAPIKey:   resendAPIKey,
 		clerkSecretKey: clerkSecretKey,
+	}, nil
+}
+
+// MARK: - Load env values
+
+func loadEnvValuesConfig() (values, error) {
+	mcpResourceUrl, ok := os.LookupEnv("MCP_RESOURCE_URL")
+	if !ok {
+		return values{}, errors.New("MCP_RESOURCE_URL is required.")
+	}
+
+	clerkIssuer, ok := os.LookupEnv("CLERK_ISSUER")
+	if !ok {
+		return values{}, errors.New("CLERK_ISSUER is required.")
+	}
+
+	return values{
+		mcpResourceUrl: mcpResourceUrl,
+		clerkIssuer:    clerkIssuer,
 	}, nil
 }
 
@@ -65,4 +97,26 @@ func (ec EnvConfig) ResendAPIKey() string {
 
 func (ec EnvConfig) ClerkSecretKey() string {
 	return ec.apiKeys.clerkSecretKey
+}
+
+func (ec EnvConfig) MCPResourceURL() string {
+	return ec.values.mcpResourceUrl
+}
+
+func (ec EnvConfig) ClerkIssuer() string {
+	return ec.values.clerkIssuer
+}
+
+func (ec EnvConfig) MCPAllowlist() []string {
+	rawAllowlist := os.Getenv("MCP_ALLOWED_USER_IDS")
+	var ids []string
+
+	for id := range strings.SplitSeq(rawAllowlist, ",") {
+		id = strings.TrimSpace(id)
+		if id != "" {
+			ids = append(ids, id)
+		}
+	}
+
+	return ids
 }

@@ -6,7 +6,9 @@ import (
 
 	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/go-chi/chi/v5"
+	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"github.com/pact/core"
 	subscription_plan_repository "github.com/pact/core/database/repository/subscription_plan"
 	user_repository "github.com/pact/core/database/repository/user"
@@ -44,6 +46,19 @@ func main() {
 	router.Route("/subscription-plan", subscriptionPlanRouter.Router)
 	router.Route("/user", userRouter.Router)
 
+	///////// MCP BEGIN
+
+	metadata := &oauthex.ProtectedResourceMetadata{
+		Resource: core.GetEnvConfig().MCPResourceURL(),
+		AuthorizationServers: []string{
+			core.GetEnvConfig().ClerkIssuer(),
+		},
+	}
+	router.Handle(
+		"/.well-known/oauth-protected-resource/mcp",
+		mcpauth.ProtectedResourceMetadataHandler(metadata),
+	)
+
 	mcpServer := mcp.NewServer()
 	mcpHandler := sdk.NewStreamableHTTPHandler(
 		func(r *http.Request) *sdk.Server {
@@ -52,6 +67,8 @@ func main() {
 		nil,
 	)
 	router.Handle("/mcp", mcpHandler)
+
+	///////// MCP END
 
 	log.Printf("Server is running on port :8000\n")
 	err = http.ListenAndServe(":8000", router)
